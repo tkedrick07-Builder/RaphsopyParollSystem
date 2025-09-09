@@ -1,9 +1,10 @@
 import React from 'react';
 import { useQuery } from 'react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import { listEmployees } from './api';
-import { departments, positions, statuses } from './mock';
+import { listEmployees, listDepartments, listPositions } from './api';
 import Pagination from '../../components/Pagination';
+
+const STATUS_OPTIONS = ['active', 'terminated', 'suspended', 'on_leave'];
 
 function useEmployees() {
   const [searchParams] = useSearchParams();
@@ -30,6 +31,13 @@ export default function EmployeesList() {
   const positionId = searchParams.get('positionId') || '';
 
   const { data, isLoading, error } = useEmployees();
+
+  // Fetch filters: departments and positions (positions depend on departmentId)
+  const { data: depsData } = useQuery(['departments', {}], () => listDepartments({ activeOnly: true, pageSize: 500 }));
+  const { data: posData } = useQuery(['positions', { departmentId }], () => listPositions({ activeOnly: true, pageSize: 500, departmentId }), { keepPreviousData: true });
+
+  const departments = depsData?.data || [];
+  const positions = posData?.data || [];
 
   const onChangeParam = (name, value) => {
     const next = new URLSearchParams(searchParams);
@@ -62,7 +70,7 @@ export default function EmployeesList() {
         <div style={{ display: 'flex', gap: 12 }}>
           <select value={status} onChange={(e) => onChangeParam('status', e.target.value)} style={{ padding: 10, borderRadius: 8 }}>
             <option value="">All Statuses</option>
-            {statuses.map(s => <option key={s} value={s}>{s}</option>)}
+            {STATUS_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
           <select value={departmentId} onChange={(e) => onChangeParam('departmentId', e.target.value)} style={{ padding: 10, borderRadius: 8 }}>
             <option value="">All Departments</option>
