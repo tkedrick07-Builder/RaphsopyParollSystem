@@ -2,30 +2,77 @@ import React from 'react';
 import { useQuery } from 'react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { listEmployees } from './api';
+import { departments, positions, statuses } from './mock';
+import Pagination from '../../components/Pagination';
 
 function useEmployees() {
   const [searchParams] = useSearchParams();
   const q = searchParams.get('q') || '';
   const page = Number(searchParams.get('page') || 1);
+  const status = searchParams.get('status') || '';
+  const departmentId = searchParams.get('departmentId') || '';
+  const positionId = searchParams.get('positionId') || '';
 
-  return useQuery(['employees', { q, page }], () => listEmployees({ q, page }), {
+  return useQuery([
+    'employees',
+    { q, page, status, departmentId, positionId }
+  ], () => listEmployees({ q, page, status, departmentId, positionId }), {
     keepPreviousData: true,
   });
 }
 
 export default function EmployeesList() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const q = searchParams.get('q') || '';
+  const page = Number(searchParams.get('page') || 1);
+  const status = searchParams.get('status') || '';
+  const departmentId = searchParams.get('departmentId') || '';
+  const positionId = searchParams.get('positionId') || '';
+
   const { data, isLoading, error } = useEmployees();
+
+  const onChangeParam = (name, value) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set(name, value); else next.delete(name);
+    // Reset page when filters change
+    if (['q', 'status', 'departmentId', 'positionId'].includes(name)) next.set('page', '1');
+    setSearchParams(next);
+  };
+
+  const onPageChange = (p) => onChangeParam('page', String(p));
 
   if (isLoading) return <div className="card">Loading employees…</div>;
   if (error) return <div className="card" style={{ color: 'var(--color-error)' }}>{error.message}</div>;
 
   const items = data?.data || [];
+  const meta = data?.pagination || { page: 1, totalPages: 1 };
 
   return (
     <div className="card">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2>Employees</h2>
-        <input placeholder="Search…" style={{ padding: 10, borderRadius: 8, border: '1px solid #2b3759', background: '#0f1730', color: 'white' }} />
+      <div style={{ display: 'grid', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h2>Employees</h2>
+          <input
+            placeholder="Search…"
+            value={q}
+            onChange={(e) => onChangeParam('q', e.target.value)}
+            style={{ padding: 10, borderRadius: 8, border: '1px solid #2b3759', background: '#0f1730', color: 'white' }}
+          />
+        </div>
+        <div style={{ display: 'flex', gap: 12 }}>
+          <select value={status} onChange={(e) => onChangeParam('status', e.target.value)} style={{ padding: 10, borderRadius: 8 }}>
+            <option value="">All Statuses</option>
+            {statuses.map(s => <option key={s} value={s}>{s}</option>)}
+          </select>
+          <select value={departmentId} onChange={(e) => onChangeParam('departmentId', e.target.value)} style={{ padding: 10, borderRadius: 8 }}>
+            <option value="">All Departments</option>
+            {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select>
+          <select value={positionId} onChange={(e) => onChangeParam('positionId', e.target.value)} style={{ padding: 10, borderRadius: 8 }}>
+            <option value="">All Positions</option>
+            {positions.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
+          </select>
+        </div>
       </div>
       <div style={{ marginTop: 16 }}>
         <table width="100%" cellPadding={0} cellSpacing={0} style={{ borderCollapse: 'collapse' }}>
@@ -54,6 +101,9 @@ export default function EmployeesList() {
             ))}
           </tbody>
         </table>
+      </div>
+      <div style={{ marginTop: 16, display: 'flex', justifyContent: 'flex-end' }}>
+        <Pagination page={meta.page} totalPages={meta.totalPages} onPageChange={onPageChange} />
       </div>
     </div>
   );
