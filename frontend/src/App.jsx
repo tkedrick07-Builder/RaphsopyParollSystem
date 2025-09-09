@@ -5,6 +5,8 @@ import TwoFactorPage from './pages/TwoFactor';
 import ProfilePage from './pages/Profile';
 import DashboardPage from './pages/Dashboard';
 import Layout from './components/Layout';
+import EmployeesList from './features/employees/EmployeesList';
+import EmployeeDetail from './features/employees/EmployeeDetail';
 
 function ProtectedRoute({ children }) {
   const accessToken = localStorage.getItem('accessToken');
@@ -35,6 +37,16 @@ export default function App() {
           <Route path="/profile" element={(
             <ProtectedRoute>
               <ProfilePage />
+            </ProtectedRoute>
+          )} />
+          <Route path="/employees" element={(
+            <ProtectedRoute>
+              <EmployeesList />
+            </ProtectedRoute>
+          )} />
+          <Route path="/employees/:id" element={(
+            <ProtectedRoute>
+              <EmployeeDetail />
             </ProtectedRoute>
           )} />
           <Route path="/login" element={<LoginPage />} />
