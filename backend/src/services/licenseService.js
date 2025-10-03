@@ -1,13 +1,15 @@
 /**
  * License Management Service for Rapsody Payroll System
  * Handles employee license tracking, enforcement, and upgrade notifications
- * 
+ *
  * @author Rapsody Systems
  */
 
-const { LicenseLimitError } = require('../middleware/errorHandler');
-const { auditLog, info, warn, error } = require('../utils/logger');
 const moment = require('moment');
+const { LicenseLimitError } = require('../middleware/errorHandler');
+const {
+  auditLog, info, warn, error,
+} = require('../utils/logger');
 
 /**
  * License Management Service
@@ -22,7 +24,7 @@ class LicenseService {
 
   /**
    * Check if tenant can add new employees based on license limits
-   * 
+   *
    * @param {number} additionalEmployees - Number of employees to add (default: 1)
    * @returns {Promise<Object>} License check result
    */
@@ -42,7 +44,7 @@ class LicenseService {
 
       // Get employee license limit
       const employeeLicense = await this.getEmployeeLicense();
-      
+
       if (!employeeLicense) {
         throw new Error('No employee license found for tenant');
       }
@@ -70,9 +72,8 @@ class LicenseService {
         isNearLimit,
         wouldExceedLimit,
         licenseExpiryDate: employeeLicense.expires_at,
-        checkDate: new Date().toISOString()
+        checkDate: new Date().toISOString(),
       };
-
     } catch (err) {
       error('License limit check failed:', err);
       throw new Error(`License limit check failed: ${err.message}`);
@@ -82,7 +83,7 @@ class LicenseService {
   /**
    * Enforce license limits before employee operations
    * Throws LicenseLimitError if limits would be exceeded
-   * 
+   *
    * @param {number} additionalEmployees - Number of employees to add
    * @param {Object} user - User performing the operation
    * @throws {LicenseLimitError} If license limits would be exceeded
@@ -97,33 +98,32 @@ class LicenseService {
           currentCount: licenseCheck.currentEmployeeCount,
           licenseLimit: licenseCheck.licenseLimit,
           attemptedAddition: additionalEmployees,
-          tenantId: this.tenantId
+          tenantId: this.tenantId,
         });
 
         // Send notification to administrators
         await this.sendLicenseLimitNotification(licenseCheck, 'LIMIT_EXCEEDED', user);
 
         throw new LicenseLimitError(
-          `Cannot add ${additionalEmployees} employee(s). ` +
-          `Current: ${licenseCheck.currentEmployeeCount}/${licenseCheck.licenseLimit}. ` +
-          `Please upgrade your license to add more employees.`
+          `Cannot add ${additionalEmployees} employee(s). `
+          + `Current: ${licenseCheck.currentEmployeeCount}/${licenseCheck.licenseLimit}. `
+          + 'Please upgrade your license to add more employees.',
         );
       }
 
       // Send warning if approaching limit
       if (licenseCheck.isNearLimit && !licenseCheck.wouldExceedLimit) {
         await this.sendLicenseLimitNotification(licenseCheck, 'APPROACHING_LIMIT', user);
-        
+
         warn('License limit approaching', {
           tenantId: this.tenantId,
           currentCount: licenseCheck.currentEmployeeCount,
           licenseLimit: licenseCheck.licenseLimit,
-          usagePercentage: licenseCheck.newUsagePercentage
+          usagePercentage: licenseCheck.newUsagePercentage,
         });
       }
 
       return licenseCheck;
-
     } catch (err) {
       if (err instanceof LicenseLimitError) {
         throw err;
@@ -135,7 +135,7 @@ class LicenseService {
 
   /**
    * Get current active employee count for the tenant
-   * 
+   *
    * @returns {Promise<number>} Current active employee count
    */
   async getCurrentActiveEmployeeCount() {
@@ -155,7 +155,7 @@ class LicenseService {
 
   /**
    * Get employee license information for the tenant
-   * 
+   *
    * @returns {Promise<Object|null>} Employee license information
    */
   async getEmployeeLicense() {
@@ -164,9 +164,9 @@ class LicenseService {
         .where({
           tenant_id: this.tenantId,
           license_type: 'employee_count',
-          is_active: true
+          is_active: true,
         })
-        .where(function() {
+        .where(function () {
           this.whereNull('expires_at')
             .orWhere('expires_at', '>', new Date());
         })
@@ -182,7 +182,7 @@ class LicenseService {
 
   /**
    * Update employee count after employee operations
-   * 
+   *
    * @param {Object} user - User performing the operation
    */
   async updateEmployeeCount(user = null) {
@@ -194,7 +194,7 @@ class LicenseService {
         .where({ id: this.tenantId })
         .update({
           current_employee_count: currentCount,
-          updated_at: new Date()
+          updated_at: new Date(),
         });
 
       // Update license usage
@@ -202,26 +202,25 @@ class LicenseService {
         .where({
           tenant_id: this.tenantId,
           license_type: 'employee_count',
-          is_active: true
+          is_active: true,
         })
         .update({
           used_value: currentCount,
-          updated_at: new Date()
+          updated_at: new Date(),
         });
 
       // Log the update
       auditLog('EMPLOYEE_COUNT_UPDATE', user, 'license', {
         newCount: currentCount,
-        tenantId: this.tenantId
+        tenantId: this.tenantId,
       });
 
       info('Employee count updated', {
         tenantId: this.tenantId,
-        newCount: currentCount
+        newCount: currentCount,
       });
 
       return currentCount;
-
     } catch (err) {
       error('Failed to update employee count:', err);
       throw new Error('Failed to update employee count');
@@ -230,7 +229,7 @@ class LicenseService {
 
   /**
    * Get license usage statistics for the tenant
-   * 
+   *
    * @returns {Promise<Object>} License usage statistics
    */
   async getLicenseUsageStats() {
@@ -238,7 +237,7 @@ class LicenseService {
       const [tenant, employeeLicense, currentCount] = await Promise.all([
         this.mainDb('tenants').where({ id: this.tenantId }).first(),
         this.getEmployeeLicense(),
-        this.getCurrentActiveEmployeeCount()
+        this.getCurrentActiveEmployeeCount(),
       ]);
 
       if (!tenant) {
@@ -254,17 +253,17 @@ class LicenseService {
           licenseLimit: employeeLicense.limit_value,
           usedSlots: currentCount,
           remainingSlots: Math.max(0, employeeLicense.limit_value - currentCount),
-          usagePercentage: employeeLicense.limit_value > 0 
-            ? Math.round((currentCount / employeeLicense.limit_value) * 10000) / 100 
+          usagePercentage: employeeLicense.limit_value > 0
+            ? Math.round((currentCount / employeeLicense.limit_value) * 10000) / 100
             : 0,
           expiryDate: employeeLicense.expires_at,
           isExpired: employeeLicense.expires_at ? moment().isAfter(employeeLicense.expires_at) : false,
-          daysUntilExpiry: employeeLicense.expires_at 
+          daysUntilExpiry: employeeLicense.expires_at
             ? Math.max(0, moment(employeeLicense.expires_at).diff(moment(), 'days'))
-            : null
+            : null,
         } : null,
         warnings: [],
-        recommendations: []
+        recommendations: [],
       };
 
       // Add warnings and recommendations
@@ -292,7 +291,6 @@ class LicenseService {
       }
 
       return stats;
-
     } catch (err) {
       error('Failed to get license usage stats:', err);
       throw new Error('Failed to get license usage stats');
@@ -301,7 +299,7 @@ class LicenseService {
 
   /**
    * Send license limit notification to administrators
-   * 
+   *
    * @param {Object} licenseCheck - License check result
    * @param {string} notificationType - Type of notification
    * @param {Object} user - User who triggered the notification
@@ -313,26 +311,27 @@ class LicenseService {
         .whereIn('role', ['admin', 'hr_manager'])
         .where({ is_active: true });
 
-      let title, message;
-      
+      let title; let
+        message;
+
       switch (notificationType) {
         case 'LIMIT_EXCEEDED':
           title = 'Employee License Limit Exceeded';
           message = `Cannot add more employees. Current: ${licenseCheck.currentEmployeeCount}/${licenseCheck.licenseLimit}. Please upgrade your license.`;
           break;
-        
+
         case 'APPROACHING_LIMIT':
           title = 'Approaching Employee License Limit';
           message = `You are using ${Math.round(licenseCheck.newUsagePercentage)}% of your employee license. Current: ${licenseCheck.newTotalEmployees}/${licenseCheck.licenseLimit}.`;
           break;
-        
+
         default:
           title = 'License Notification';
           message = 'Please review your license usage.';
       }
 
       // Create notifications for administrators
-      const notifications = admins.map(admin => ({
+      const notifications = admins.map((admin) => ({
         user_id: admin.id,
         type: 'LICENSE_ALERT',
         title,
@@ -340,23 +339,22 @@ class LicenseService {
         data: {
           notificationType,
           licenseCheck,
-          triggeredBy: user?.id || null
+          triggeredBy: user?.id || null,
         },
-        expires_at: moment().add(30, 'days').toDate()
+        expires_at: moment().add(30, 'days').toDate(),
       }));
 
       if (notifications.length > 0) {
         await this.tenantDb('notifications').insert(notifications);
-        
+
         info('License notifications sent', {
           tenantId: this.tenantId,
           notificationType,
-          recipientCount: notifications.length
+          recipientCount: notifications.length,
         });
       }
 
       // TODO: Send email notifications if configured
-
     } catch (err) {
       error('Failed to send license notifications:', err);
       // Don't throw error - notifications are not critical
@@ -366,13 +364,13 @@ class LicenseService {
   /**
    * Validate tenant license status
    * Checks all license types and their validity
-   * 
+   *
    * @returns {Promise<Object>} License validation result
    */
   async validateLicenseStatus() {
     try {
       const tenant = await this.mainDb('tenants').where({ id: this.tenantId }).first();
-      
+
       if (!tenant) {
         throw new Error('Tenant not found');
       }
@@ -386,9 +384,9 @@ class LicenseService {
         licenseValidation: {
           isValid: true,
           issues: [],
-          warnings: []
+          warnings: [],
         },
-        licenses: {}
+        licenses: {},
       };
 
       // Check each license type
@@ -399,7 +397,7 @@ class LicenseService {
           used: license.used_value,
           expiryDate: license.expires_at,
           isExpired: license.expires_at ? moment().isAfter(license.expires_at) : false,
-          isValid: true
+          isValid: true,
         };
 
         // Check expiry
@@ -426,7 +424,6 @@ class LicenseService {
       }
 
       return validation;
-
     } catch (err) {
       error('License validation failed:', err);
       throw new Error(`License validation failed: ${err.message}`);
@@ -435,7 +432,7 @@ class LicenseService {
 
   /**
    * Get license upgrade recommendations
-   * 
+   *
    * @returns {Promise<Object>} Upgrade recommendations
    */
   async getLicenseUpgradeRecommendations() {
@@ -445,7 +442,7 @@ class LicenseService {
         currentPlan: stats.subscriptionPlan,
         recommendations: [],
         estimatedGrowth: null,
-        upgradeSuggestions: []
+        upgradeSuggestions: [],
       };
 
       if (stats.employeeLicense) {
@@ -453,32 +450,32 @@ class LicenseService {
 
         // Calculate projected growth based on recent hiring
         const recentHiring = await this.getRecentHiringTrend();
-        
+
         if (usagePercentage >= 90) {
           recommendations.recommendations.push({
             priority: 'HIGH',
             type: 'IMMEDIATE_UPGRADE',
             message: 'Immediate license upgrade recommended - you are at maximum capacity',
-            suggestedLimit: Math.max(licenseLimit * 1.5, licenseLimit + 10)
+            suggestedLimit: Math.max(licenseLimit * 1.5, licenseLimit + 10),
           });
         } else if (usagePercentage >= 75) {
           recommendations.recommendations.push({
             priority: 'MEDIUM',
             type: 'PLANNED_UPGRADE',
             message: 'Consider upgrading your license soon to avoid disruption',
-            suggestedLimit: Math.max(licenseLimit * 1.3, licenseLimit + 5)
+            suggestedLimit: Math.max(licenseLimit * 1.3, licenseLimit + 5),
           });
         }
 
         // Add growth-based recommendations
         if (recentHiring.monthlyGrowthRate > 0) {
           const projectedEmployeesIn6Months = Math.ceil(
-            stats.currentEmployeeCount * Math.pow(1 + recentHiring.monthlyGrowthRate, 6)
+            stats.currentEmployeeCount * (1 + recentHiring.monthlyGrowthRate) ** 6,
           );
-          
+
           recommendations.estimatedGrowth = {
             monthlyGrowthRate: recentHiring.monthlyGrowthRate,
-            projectedIn6Months: projectedEmployeesIn6Months
+            projectedIn6Months: projectedEmployeesIn6Months,
           };
 
           if (projectedEmployeesIn6Months > licenseLimit) {
@@ -486,14 +483,13 @@ class LicenseService {
               priority: 'MEDIUM',
               type: 'GROWTH_BASED',
               message: `Based on current growth, you may need ${projectedEmployeesIn6Months} employee slots in 6 months`,
-              suggestedLimit: Math.ceil(projectedEmployeesIn6Months * 1.2)
+              suggestedLimit: Math.ceil(projectedEmployeesIn6Months * 1.2),
             });
           }
         }
       }
 
       return recommendations;
-
     } catch (err) {
       error('Failed to get upgrade recommendations:', err);
       throw new Error('Failed to get upgrade recommendations');
@@ -502,17 +498,17 @@ class LicenseService {
 
   /**
    * Get recent hiring trend for growth analysis
-   * 
+   *
    * @returns {Promise<Object>} Hiring trend data
    */
   async getRecentHiringTrend() {
     try {
       const sixMonthsAgo = moment().subtract(6, 'months').toDate();
-      
+
       const hiringData = await this.tenantDb('employees')
         .select(
           this.tenantDb.raw("DATE_TRUNC('month', hire_date) as hire_month"),
-          this.tenantDb.raw('COUNT(*) as hires')
+          this.tenantDb.raw('COUNT(*) as hires'),
         )
         .where('hire_date', '>=', sixMonthsAgo)
         .where('is_active', true)
@@ -526,19 +522,18 @@ class LicenseService {
       const totalHires = hiringData.reduce((sum, month) => sum + parseInt(month.hires), 0);
       const avgMonthlyHires = totalHires / 6;
       const currentEmployeeCount = await this.getCurrentActiveEmployeeCount();
-      
+
       // Simple growth rate calculation
-      const monthlyGrowthRate = currentEmployeeCount > 0 
-        ? avgMonthlyHires / currentEmployeeCount 
+      const monthlyGrowthRate = currentEmployeeCount > 0
+        ? avgMonthlyHires / currentEmployeeCount
         : 0;
 
       return {
         monthlyGrowthRate,
         totalHires,
         avgMonthlyHires,
-        hiringData
+        hiringData,
       };
-
     } catch (err) {
       error('Failed to get hiring trend:', err);
       return { monthlyGrowthRate: 0, totalHires: 0 };

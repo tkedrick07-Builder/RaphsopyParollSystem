@@ -6,14 +6,18 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
+    "worker:payroll": "node src/workers/payrollWorker.js",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "migrate:up": "knex migrate:latest",
     "migrate:down": "knex migrate:rollback",
+    "migrate:tenant": "node ./scripts/migrate-tenant.js",
     "seed": "knex seed:run",
+    "seed:export-profiles": "node ./scripts/seed-export-profiles.js",
     "lint": "eslint src/ --fix",
-    "docs": "swagger-jsdoc -d swaggerDef.js src/routes/*.js -o docs/swagger.json"
+    "docs": "swagger-jsdoc -d swaggerDef.js src/routes/*.js -o docs/swagger.json",
+    "test:db": "node scripts/test-database-connection.js"
   },
   "keywords": [
     "payroll",
@@ -58,7 +62,9 @@
     "archiver": "^6.0.1",
     "uuid": "^9.0.1",
     "dotenv": "^16.3.1",
-    "express-validator": "^7.0.1"
+    "express-validator": "^7.0.1",
+    "bullmq": "^4.12.0",
+    "csv-stringify": "^6.5.2"
   },
   "devDependencies": {
     "nodemon": "^3.0.1",
@@ -75,6 +81,9 @@
   },
   "jest": {
     "testEnvironment": "node",
+    "setupFilesAfterEnv": ["<rootDir>/jest.setup.js"],
+    "testMatch": ["**/?(*.)+(spec|test).[tj]s?(x)"],
+    "testPathIgnorePatterns": ["/node_modules/", "/__tests__/helpers/"],
     "collectCoverageFrom": [
       "src/**/*.js",
       "!src/server.js"

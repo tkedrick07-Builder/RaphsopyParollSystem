@@ -1,4 +1,5 @@
 const express = require('express');
+
 const router = express.Router();
 
 // tenant routes - to be implemented

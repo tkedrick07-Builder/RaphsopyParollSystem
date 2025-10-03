@@ -1,7 +1,7 @@
 /**
  * Error handling middleware for Rapsody Payroll System
  * Provides centralized error handling with proper logging
- * 
+ *
  * @author Rapsody Systems
  */
 
@@ -77,7 +77,7 @@ const handleDatabaseError = (error) => {
   if (error.code === '23505') {
     const field = error.detail?.match(/Key \(([^)]+)\)/)?.[1] || 'field';
     return new ValidationError(`Duplicate value for ${field}`, [
-      { field, message: `${field} already exists` }
+      { field, message: `${field} already exists` },
     ]);
   }
 
@@ -117,7 +117,7 @@ const handleJWTError = (error) => {
  * Handle validation errors from Joi
  */
 const handleValidationError = (error) => {
-  const errors = error.details.map(detail => ({
+  const errors = error.details.map((detail) => ({
     field: detail.path.join('.'),
     message: detail.message,
     value: detail.context?.value,
@@ -160,7 +160,7 @@ const sendErrorProd = (err, res) => {
   } else {
     // Programming or other unknown error: don't leak error details
     errorLog(err, { type: 'UNKNOWN_ERROR' });
-    
+
     res.status(500).json({
       status: 'error',
       code: 'INTERNAL_SERVER_ERROR',
@@ -221,10 +221,8 @@ const notFoundHandler = (req, res, next) => {
  * Async error wrapper
  * Catches async errors and passes them to error handler
  */
-const asyncHandler = (fn) => {
-  return (req, res, next) => {
-    Promise.resolve(fn(req, res, next)).catch(next);
-  };
+const asyncHandler = (fn) => (req, res, next) => {
+  Promise.resolve(fn(req, res, next)).catch(next);
 };
 
 module.exports = {

@@ -2,13 +2,36 @@ import React from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from 'react-query';
 import { getEmployee } from './api';
+import Skeleton from '../../components/Skeleton';
 
 export default function EmployeeDetail() {
   const { id } = useParams();
-  const { data, isLoading, error } = useQuery(['employee', id], () => getEmployee(id));
+  const { data, isLoading, isFetching, error } = useQuery(['employee', id], () => getEmployee(id), {
+    keepPreviousData: true,
+  });
   const [tab, setTab] = React.useState('overview');
 
-  if (isLoading) return <div className="card">Loading employee…</div>;
+  if (isLoading) {
+    return (
+      <div className="card">
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <Skeleton height={28} width={220} />
+          <Skeleton height={20} width={160} />
+        </div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} height={36} width={120} />
+          ))}
+        </div>
+        <div style={{ display: 'grid', gap: 8, marginTop: 16 }}>
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} height={16} width={`${80 - i * 5}%`} />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   if (error) return <div className="card" style={{ color: 'var(--color-error)' }}>{error.message}</div>;
 
   const emp = data?.data;
@@ -17,10 +40,13 @@ export default function EmployeeDetail() {
   const salaryRangeFormatted = emp.position ? `ZMW ${emp.position.min_salary.toLocaleString()} - ${emp.position.max_salary.toLocaleString()}` : '—';
 
   return (
-    <div className="card">
+    <div className="card" style={{ opacity: isFetching ? 0.85 : 1, transition: 'opacity 0.2s ease' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
         <h2>{emp.first_name} {emp.last_name}</h2>
-        <Link to="/employees" style={{ color: 'var(--color-primary)' }}>&larr; Back to employees</Link>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <button className="button" type="button" onClick={() => window.location.assign(`/employees/${emp.id}/edit`)}>Edit</button>
+          <Link to="/employees" style={{ color: 'var(--color-primary)' }}>&larr; Back to employees</Link>
+        </div>
       </div>
 
       <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>

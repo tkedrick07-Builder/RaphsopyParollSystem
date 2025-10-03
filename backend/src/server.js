@@ -1,7 +1,7 @@
 /**
  * Rapsody Payroll System - Backend Server
  * Multi-tenant Zambian payroll management system
- * 
+ *
  * @author Rapsody Systems
  * @version 1.0.0
  */
@@ -14,7 +14,7 @@ const compression = require('compression');
 const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
 const { Model } = require('objection');
-const knex = require('./config/database');
+const { db } = require('./config/database');
 const logger = require('./utils/logger');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 const { tenantMiddleware } = require('./middleware/tenantMiddleware');
@@ -30,12 +30,21 @@ const taxRoutes = require('./routes/tax');
 const leaveRoutes = require('./routes/leave');
 const timecardRoutes = require('./routes/timecard');
 const dashboardRoutes = require('./routes/dashboard');
+const departmentRoutes = require('./routes/department');
+const positionRoutes = require('./routes/position');
+const jobsRoutes = require('./routes/jobs');
+const exportProfilesRoutes = require('./routes/exportProfiles');
+const payrollAdjustmentsRoutes = require('./routes/payrollAdjustments');
+const adjustmentTemplatesRoutes = require('./routes/adjustmentTemplates');
+const employeeAdjustmentOverridesRoutes = require('./routes/employeeAdjustmentOverrides');
+const payslipRoutes = require('./routes/payslip');
+const userRoutes = require('./routes/user');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
 
 // Initialize Objection.js with Knex
-Model.knex(knex);
+Model.knex(db);
 
 // Security middleware
 app.use(helmet({
@@ -44,7 +53,7 @@ app.use(helmet({
       defaultSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
       scriptSrc: ["'self'"],
-      imgSrc: ["'self'", "data:", "https:"],
+      imgSrc: ["'self'", 'data:', 'https:'],
     },
   },
 }));
@@ -73,7 +82,7 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(compression());
 
 // Logging
-app.use(morgan('combined', { stream: { write: message => logger.info(message.trim()) } }));
+app.use(morgan('combined', { stream: { write: (message) => logger.info(message.trim()) } }));
 
 // Health check endpoint
 app.get('/health', (req, res) => {
@@ -98,6 +107,15 @@ app.use('/api/tax', tenantMiddleware, taxRoutes);
 app.use('/api/leave', tenantMiddleware, leaveRoutes);
 app.use('/api/timecard', tenantMiddleware, timecardRoutes);
 app.use('/api/dashboard', tenantMiddleware, dashboardRoutes);
+app.use('/api/departments', tenantMiddleware, departmentRoutes);
+app.use('/api/positions', tenantMiddleware, positionRoutes);
+app.use('/api/jobs', tenantMiddleware, jobsRoutes);
+app.use('/api/users', tenantMiddleware, userRoutes);
+app.use('/api/payslips', tenantMiddleware, payslipRoutes);
+app.use('/api/payroll', exportProfilesRoutes);
+app.use('/api/payroll', payrollAdjustmentsRoutes);
+app.use('/api/payroll', adjustmentTemplatesRoutes);
+app.use('/api/payroll', employeeAdjustmentOverridesRoutes);
 
 // Error handling middleware
 app.use(notFoundHandler);
@@ -115,7 +133,7 @@ process.on('SIGTERM', () => {
   logger.info('🔄 SIGTERM received, shutting down gracefully...');
   server.close(() => {
     logger.info('✅ Server closed');
-    knex.destroy(() => {
+    db.destroy(() => {
       logger.info('🗄️  Database connection closed');
       process.exit(0);
     });
@@ -126,7 +144,7 @@ process.on('SIGINT', () => {
   logger.info('🔄 SIGINT received, shutting down gracefully...');
   server.close(() => {
     logger.info('✅ Server closed');
-    knex.destroy(() => {
+    db.destroy(() => {
       logger.info('🗄️  Database connection closed');
       process.exit(0);
     });

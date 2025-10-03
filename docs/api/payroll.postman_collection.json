@@ -1,0 +1,173 @@
+{
+  "info": {
+    "_postman_id": "d3d5a4de-8b01-4c0f-9e2b-rapsody-payroll",
+    "name": "Rapsody Payroll API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Collection for Payroll Runs, Approvals, Finalization, and Exports"
+  },
+  "variable": [
+    { "key": "API_BASE", "value": "http://localhost:3001/api" },
+    { "key": "TENANT_ID", "value": "acme" },
+    { "key": "ACCESS_TOKEN", "value": "{{REPLACE_WITH_JWT}}" }
+  ],
+  "item": [
+    {
+      "name": "Run Payroll (sync)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ACCESS_TOKEN}}" },
+          { "key": "X-Tenant-ID", "value": "{{TENANT_ID}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": { "raw": "{{API_BASE}}/payroll/run", "host": ["{{API_BASE}}"], "path": ["payroll","run"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"year\": 2025,\n  \"month\": 8,\n  \"options\": { \"finalize\": false }\n}"
+        }
+      }
+    },
+    {
+      "name": "Run Payroll (async)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ACCESS_TOKEN}}" },
+          { "key": "X-Tenant-ID", "value": "{{TENANT_ID}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": { "raw": "{{API_BASE}}/payroll/run/async", "host": ["{{API_BASE}}"], "path": ["payroll","run","async"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"year\": 2025,\n  \"month\": 8,\n  \"options\": { \"finalize\": false }\n}"
+        }
+      }
+    },
+    {
+      "name": "List Runs",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ACCESS_TOKEN}}" },
+          { "key": "X-Tenant-ID", "value": "{{TENANT_ID}}" }
+        ],
+        "url": {
+          "raw": "{{API_BASE}}/payroll/runs?page=1&pageSize=20",
+          "host": ["{{API_BASE}}"],
+          "path": ["payroll","runs"],
+          "query": [
+            {"key":"page","value":"1"},
+            {"key":"pageSize","value":"20"}
+          ]
+        }
+      }
+    },
+    {
+      "name": "Get Run",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ACCESS_TOKEN}}" },
+          { "key": "X-Tenant-ID", "value": "{{TENANT_ID}}" }
+        ],
+        "url": { "raw": "{{API_BASE}}/payroll/runs/{{RUN_ID}}", "host": ["{{API_BASE}}"], "path": ["payroll","runs","{{RUN_ID}}"] }
+      }
+    },
+    {
+      "name": "Submit for Approval",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ACCESS_TOKEN}}" },
+          { "key": "X-Tenant-ID", "value": "{{TENANT_ID}}" }
+        ],
+        "url": { "raw": "{{API_BASE}}/payroll/runs/{{RUN_ID}}/submit", "host": ["{{API_BASE}}"], "path": ["payroll","runs","{{RUN_ID}}","submit"] }
+      }
+    },
+    {
+      "name": "Approve",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ACCESS_TOKEN}}" },
+          { "key": "X-Tenant-ID", "value": "{{TENANT_ID}}" }
+        ],
+        "url": { "raw": "{{API_BASE}}/payroll/runs/{{RUN_ID}}/approve", "host": ["{{API_BASE}}"], "path": ["payroll","runs","{{RUN_ID}}","approve"] }
+      }
+    },
+    {
+      "name": "Reject",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ACCESS_TOKEN}}" },
+          { "key": "X-Tenant-ID", "value": "{{TENANT_ID}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": { "raw": "{{API_BASE}}/payroll/runs/{{RUN_ID}}/reject", "host": ["{{API_BASE}}"], "path": ["payroll","runs","{{RUN_ID}}","reject"] },
+        "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Data issues\"\n}" }
+      }
+    },
+    {
+      "name": "Finalize",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ACCESS_TOKEN}}" },
+          { "key": "X-Tenant-ID", "value": "{{TENANT_ID}}" }
+        ],
+        "url": { "raw": "{{API_BASE}}/payroll/runs/{{RUN_ID}}/finalize", "host": ["{{API_BASE}}"], "path": ["payroll","runs","{{RUN_ID}}","finalize"] }
+      }
+    },
+    {
+      "name": "Export Bank CSV (generic)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ACCESS_TOKEN}}" },
+          { "key": "X-Tenant-ID", "value": "{{TENANT_ID}}" }
+        ],
+        "url": { "raw": "{{API_BASE}}/payroll/runs/{{RUN_ID}}/export/bank.csv", "host": ["{{API_BASE}}"], "path": ["payroll","runs","{{RUN_ID}}","export","bank.csv"] }
+      }
+    },
+    {
+      "name": "Export Bank CSV (Stanbic)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ACCESS_TOKEN}}" },
+          { "key": "X-Tenant-ID", "value": "{{TENANT_ID}}" }
+        ],
+        "url": {
+          "raw": "{{API_BASE}}/payroll/runs/{{RUN_ID}}/export/bank.csv?format=stanbic",
+          "host": ["{{API_BASE}}"],
+          "path": ["payroll","runs","{{RUN_ID}}","export","bank.csv"],
+          "query": [{"key":"format","value":"stanbic"}]
+        }
+      }
+    },
+    {
+      "name": "Export Statutory CSV",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ACCESS_TOKEN}}" },
+          { "key": "X-Tenant-ID", "value": "{{TENANT_ID}}" }
+        ],
+        "url": { "raw": "{{API_BASE}}/payroll/runs/{{RUN_ID}}/export/statutory.csv", "host": ["{{API_BASE}}"], "path": ["payroll","runs","{{RUN_ID}}","export","statutory.csv"] }
+      }
+    },
+    {
+      "name": "Export GL CSV",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ACCESS_TOKEN}}" },
+          { "key": "X-Tenant-ID", "value": "{{TENANT_ID}}" }
+        ],
+        "url": { "raw": "{{API_BASE}}/payroll/runs/{{RUN_ID}}/export/gl.csv", "host": ["{{API_BASE}}"], "path": ["payroll","runs","{{RUN_ID}}","export","gl.csv"] }
+      }
+    }
+  ]
+}
+

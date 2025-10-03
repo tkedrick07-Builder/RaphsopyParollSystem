@@ -35,6 +35,49 @@ a { color: inherit; text-decoration: none; }
   border: none;
   border-radius: var(--radius-sm);
   cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.button:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.button-primary {
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+.button-secondary {
+  background: rgba(255,255,255,0.1);
+  color: var(--color-text);
+  border: 1px solid rgba(255,255,255,0.2);
+}
+
+.button-success {
+  background: #22c55e;
+  color: white;
+}
+
+.button-danger {
+  background: #ef4444;
+  color: white;
+}
+
+.button-success:hover {
+  background: #16a34a;
+}
+
+.button-danger:hover {
+  background: #dc2626;
 }
 
 .card {
@@ -43,5 +86,27 @@ a { color: inherit; text-decoration: none; }
   border-radius: var(--radius-md);
   padding: var(--space-6);
   box-shadow: var(--shadow-1);
+}
+
+/* Skeleton styles */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255,255,255,0.08);
+  border-radius: 8px;
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  top: 0; left: -150px; bottom: 0;
+  width: 150px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent);
+  animation: shimmer 1.4s infinite;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(300%); }
 }
 

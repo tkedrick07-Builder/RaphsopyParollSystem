@@ -1,7 +1,7 @@
 /**
  * Zambian Tax Calculation Service
  * Handles PAYE, NAPSA, and NHIMA calculations according to Zambian tax law
- * 
+ *
  * @author Rapsody Systems
  */
 
@@ -16,7 +16,7 @@ const logger = require('../utils/logger');
 class ZambianTaxCalculationService {
   constructor(tenantDb) {
     this.db = tenantDb;
-    
+
     // Set decimal precision for accurate financial calculations
     Decimal.set({ precision: 28, rounding: 4 }); // Round half up
   }
@@ -24,7 +24,7 @@ class ZambianTaxCalculationService {
   /**
    * Calculate PAYE (Pay As You Earn) tax
    * Based on Zambian tax brackets for the specified year
-   * 
+   *
    * @param {number} grossSalary - Monthly gross salary
    * @param {number} year - Tax year (defaults to current year)
    * @returns {Promise<Object>} PAYE calculation details
@@ -66,7 +66,9 @@ class ZambianTaxCalculationService {
           // Limited bracket
           const bracketMax = maxAmount.minus(minAmount.minus(1));
           const salaryInBracket = gross.minus(minAmount.minus(1));
-          taxableAmount = salaryInBracket.min(bracketMax).max(0);
+          // Convert to Decimal before min/max to avoid method on Number
+          taxableAmount = Decimal.min(new Decimal(salaryInBracket), new Decimal(bracketMax));
+          if (taxableAmount.lt(0)) taxableAmount = new Decimal(0);
         }
 
         // Calculate tax for this bracket
@@ -79,7 +81,7 @@ class ZambianTaxCalculationService {
             bracket: `${bracket.min_amount} - ${bracket.max_amount || 'unlimited'}`,
             taxableAmount: taxableAmount.toNumber(),
             rate: taxRate.toNumber(),
-            tax: bracketTax.toNumber()
+            tax: bracketTax.toNumber(),
           });
         }
 
@@ -93,9 +95,8 @@ class ZambianTaxCalculationService {
         netAfterPAYE: gross.minus(totalTax).toNumber(),
         effectiveRate: gross.gt(0) ? totalTax.div(gross).mul(100).toNumber() : 0,
         breakdown,
-        calculationDate: new Date().toISOString()
+        calculationDate: new Date().toISOString(),
       };
-
     } catch (error) {
       logger.error('PAYE calculation error:', error);
       throw new Error(`PAYE calculation failed: ${error.message}`);
@@ -105,7 +106,7 @@ class ZambianTaxCalculationService {
   /**
    * Calculate NAPSA (National Pension Scheme Authority) contributions
    * Both employee and employer contributions
-   * 
+   *
    * @param {number} grossSalary - Monthly gross salary
    * @param {number} year - Tax year (defaults to current year)
    * @returns {Promise<Object>} NAPSA calculation details
@@ -146,9 +147,8 @@ class ZambianTaxCalculationService {
         employeeContribution: employeeContribution.toNumber(),
         employerContribution: employerContribution.toNumber(),
         totalContribution: totalContribution.toNumber(),
-        calculationDate: new Date().toISOString()
+        calculationDate: new Date().toISOString(),
       };
-
     } catch (error) {
       logger.error('NAPSA calculation error:', error);
       throw new Error(`NAPSA calculation failed: ${error.message}`);
@@ -158,7 +158,7 @@ class ZambianTaxCalculationService {
   /**
    * Calculate NHIMA (National Health Insurance Management Authority) contributions
    * Both employee and employer contributions
-   * 
+   *
    * @param {number} grossSalary - Monthly gross salary
    * @param {number} year - Tax year (defaults to current year)
    * @returns {Promise<Object>} NHIMA calculation details
@@ -199,9 +199,8 @@ class ZambianTaxCalculationService {
         employeeContribution: employeeContribution.toNumber(),
         employerContribution: employerContribution.toNumber(),
         totalContribution: totalContribution.toNumber(),
-        calculationDate: new Date().toISOString()
+        calculationDate: new Date().toISOString(),
       };
-
     } catch (error) {
       logger.error('NHIMA calculation error:', error);
       throw new Error(`NHIMA calculation failed: ${error.message}`);
@@ -211,7 +210,7 @@ class ZambianTaxCalculationService {
   /**
    * Calculate complete Zambian statutory deductions
    * Combines PAYE, NAPSA, and NHIMA calculations
-   * 
+   *
    * @param {number} grossSalary - Monthly gross salary
    * @param {Object} options - Calculation options
    * @returns {Promise<Object>} Complete statutory deductions
@@ -219,12 +218,12 @@ class ZambianTaxCalculationService {
   async calculateStatutoryDeductions(grossSalary, options = {}) {
     try {
       const year = options.year || new Date().getFullYear();
-      
+
       // Calculate all statutory deductions
       const [payeResult, napsaResult, nhimaResult] = await Promise.all([
         this.calculatePAYE(grossSalary, year),
         this.calculateNAPSA(grossSalary, year),
-        this.calculateNHIMA(grossSalary, year)
+        this.calculateNHIMA(grossSalary, year),
       ]);
 
       const gross = new Decimal(grossSalary);
@@ -245,12 +244,11 @@ class ZambianTaxCalculationService {
           napsa: napsaResult.employerContribution,
           nhima: nhimaResult.employerContribution,
           total: new Decimal(napsaResult.employerContribution)
-            .plus(nhimaResult.employerContribution).toNumber()
+            .plus(nhimaResult.employerContribution).toNumber(),
         },
         calculationDate: new Date().toISOString(),
-        year
+        year,
       };
-
     } catch (error) {
       logger.error('Statutory deductions calculation error:', error);
       throw new Error(`Statutory deductions calculation failed: ${error.message}`);
@@ -260,7 +258,7 @@ class ZambianTaxCalculationService {
   /**
    * Calculate annual tax projections
    * Useful for tax planning and projections
-   * 
+   *
    * @param {number} monthlySalary - Monthly gross salary
    * @param {Object} options - Calculation options
    * @returns {Promise<Object>} Annual tax projections
@@ -268,13 +266,13 @@ class ZambianTaxCalculationService {
   async calculateAnnualProjections(monthlySalary, options = {}) {
     try {
       const monthlyCalculation = await this.calculateStatutoryDeductions(monthlySalary, options);
-      
+
       const monthly = {
         gross: new Decimal(monthlyCalculation.grossSalary),
         paye: new Decimal(monthlyCalculation.paye.totalTax),
         napsa: new Decimal(monthlyCalculation.napsa.employeeContribution),
         nhima: new Decimal(monthlyCalculation.nhima.employeeContribution),
-        net: new Decimal(monthlyCalculation.netSalaryAfterStatutory)
+        net: new Decimal(monthlyCalculation.netSalaryAfterStatutory),
       };
 
       return {
@@ -284,7 +282,7 @@ class ZambianTaxCalculationService {
           napsa: monthly.napsa.toNumber(),
           nhima: monthly.nhima.toNumber(),
           totalDeductions: monthly.paye.plus(monthly.napsa).plus(monthly.nhima).toNumber(),
-          netSalary: monthly.net.toNumber()
+          netSalary: monthly.net.toNumber(),
         },
         annual: {
           grossSalary: monthly.gross.mul(12).toNumber(),
@@ -292,18 +290,18 @@ class ZambianTaxCalculationService {
           napsa: monthly.napsa.mul(12).toNumber(),
           nhima: monthly.nhima.mul(12).toNumber(),
           totalDeductions: monthly.paye.plus(monthly.napsa).plus(monthly.nhima).mul(12).toNumber(),
-          netSalary: monthly.net.mul(12).toNumber()
+          netSalary: monthly.net.mul(12).toNumber(),
         },
         effectiveRates: {
           paye: monthly.gross.gt(0) ? monthly.paye.div(monthly.gross).mul(100).toNumber() : 0,
           napsa: monthly.gross.gt(0) ? monthly.napsa.div(monthly.gross).mul(100).toNumber() : 0,
           nhima: monthly.gross.gt(0) ? monthly.nhima.div(monthly.gross).mul(100).toNumber() : 0,
-          total: monthly.gross.gt(0) ? 
-            monthly.paye.plus(monthly.napsa).plus(monthly.nhima).div(monthly.gross).mul(100).toNumber() : 0
+          total: monthly.gross.gt(0)
+            ? monthly.paye.plus(monthly.napsa).plus(monthly.nhima).div(monthly.gross).mul(100)
+              .toNumber() : 0,
         },
-        calculationDate: new Date().toISOString()
+        calculationDate: new Date().toISOString(),
       };
-
     } catch (error) {
       logger.error('Annual projections calculation error:', error);
       throw new Error(`Annual projections calculation failed: ${error.message}`);
@@ -313,7 +311,7 @@ class ZambianTaxCalculationService {
   /**
    * Validate tax rates and brackets configuration
    * Ensures tax configuration is valid and complete
-   * 
+   *
    * @param {number} year - Year to validate
    * @returns {Promise<Object>} Validation results
    */
@@ -334,11 +332,11 @@ class ZambianTaxCalculationService {
         for (let i = 1; i < taxBrackets.length; i++) {
           const prevBracket = taxBrackets[i - 1];
           const currentBracket = taxBrackets[i];
-          
-          if (prevBracket.max_amount && 
-              currentBracket.min_amount !== prevBracket.max_amount + 1) {
+
+          if (prevBracket.max_amount
+              && currentBracket.min_amount !== prevBracket.max_amount + 1) {
             warnings.push(
-              `Gap in tax brackets between ${prevBracket.max_amount} and ${currentBracket.min_amount}`
+              `Gap in tax brackets between ${prevBracket.max_amount} and ${currentBracket.min_amount}`,
             );
           }
         }
@@ -370,11 +368,10 @@ class ZambianTaxCalculationService {
         configuration: {
           taxBrackets: taxBrackets ? taxBrackets.length : 0,
           napsaConfigured: !!napsaRates,
-          nhimaConfigured: !!nhimaRates
+          nhimaConfigured: !!nhimaRates,
         },
-        validationDate: new Date().toISOString()
+        validationDate: new Date().toISOString(),
       };
-
     } catch (error) {
       logger.error('Tax configuration validation error:', error);
       throw new Error(`Tax configuration validation failed: ${error.message}`);
@@ -384,7 +381,7 @@ class ZambianTaxCalculationService {
   /**
    * Get current tax rates summary
    * Provides a summary of all current tax rates
-   * 
+   *
    * @param {number} year - Year to get rates for
    * @returns {Promise<Object>} Tax rates summary
    */
@@ -393,33 +390,32 @@ class ZambianTaxCalculationService {
       const [taxBrackets, napsaRates, nhimaRates] = await Promise.all([
         this.db('tax_brackets').where({ year, is_active: true }).orderBy('min_amount', 'asc'),
         this.db('napsa_rates').where({ year, is_active: true }).first(),
-        this.db('nhima_rates').where({ year, is_active: true }).first()
+        this.db('nhima_rates').where({ year, is_active: true }).first(),
       ]);
 
       return {
         year,
         paye: {
-          taxFreeThreshold: taxBrackets.find(b => b.tax_rate === 0)?.max_amount || 0,
-          brackets: taxBrackets.map(bracket => ({
+          taxFreeThreshold: taxBrackets.find((b) => b.tax_rate === 0)?.max_amount || 0,
+          brackets: taxBrackets.map((bracket) => ({
             range: `${bracket.min_amount} - ${bracket.max_amount || 'unlimited'}`,
-            rate: (bracket.tax_rate * 100).toFixed(1) + '%'
-          }))
+            rate: `${(bracket.tax_rate * 100).toFixed(1)}%`,
+          })),
         },
         napsa: napsaRates ? {
-          employeeRate: (napsaRates.employee_rate * 100).toFixed(1) + '%',
-          employerRate: (napsaRates.employer_rate * 100).toFixed(1) + '%',
+          employeeRate: `${(napsaRates.employee_rate * 100).toFixed(1)}%`,
+          employerRate: `${(napsaRates.employer_rate * 100).toFixed(1)}%`,
           minSalary: napsaRates.min_salary,
-          maxSalary: napsaRates.max_salary
+          maxSalary: napsaRates.max_salary,
         } : null,
         nhima: nhimaRates ? {
-          employeeRate: (nhimaRates.employee_rate * 100).toFixed(1) + '%',
-          employerRate: (nhimaRates.employer_rate * 100).toFixed(1) + '%',
+          employeeRate: `${(nhimaRates.employee_rate * 100).toFixed(1)}%`,
+          employerRate: `${(nhimaRates.employer_rate * 100).toFixed(1)}%`,
           minSalary: nhimaRates.min_salary,
-          maxSalary: nhimaRates.max_salary
+          maxSalary: nhimaRates.max_salary,
         } : null,
-        retrievedAt: new Date().toISOString()
+        retrievedAt: new Date().toISOString(),
       };
-
     } catch (error) {
       logger.error('Tax rates summary error:', error);
       throw new Error(`Failed to get tax rates summary: ${error.message}`);

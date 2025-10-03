@@ -1,7 +1,7 @@
 /**
  * Winston logger configuration for Rapsody Payroll System
  * Provides structured logging with multiple transports
- * 
+ *
  * @author Rapsody Systems
  */
 
@@ -13,19 +13,21 @@ const logFormat = winston.format.combine(
   winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
   winston.format.errors({ stack: true }),
   winston.format.json(),
-  winston.format.printf(({ level, message, timestamp, stack, ...meta }) => {
+  winston.format.printf(({
+    level, message, timestamp, stack, ...meta
+  }) => {
     let log = `${timestamp} [${level.toUpperCase()}]: ${message}`;
-    
+
     if (stack) {
       log += `\n${stack}`;
     }
-    
+
     if (Object.keys(meta).length > 0) {
       log += `\n${JSON.stringify(meta, null, 2)}`;
     }
-    
+
     return log;
-  })
+  }),
 );
 
 // Create logs directory if it doesn't exist
@@ -45,7 +47,7 @@ const logger = winston.createLogger({
       maxFiles: 5,
       tailable: true,
     }),
-    
+
     // Write all logs to combined.log
     new winston.transports.File({
       filename: path.join(logsDir, 'combined.log'),
@@ -53,7 +55,7 @@ const logger = winston.createLogger({
       maxFiles: 10,
       tailable: true,
     }),
-    
+
     // Write audit logs separately
     new winston.transports.File({
       filename: path.join(logsDir, 'audit.log'),
@@ -63,11 +65,11 @@ const logger = winston.createLogger({
       tailable: true,
       format: winston.format.combine(
         winston.format.timestamp(),
-        winston.format.json()
+        winston.format.json(),
       ),
     }),
   ],
-  
+
   exceptionHandlers: [
     new winston.transports.File({
       filename: path.join(logsDir, 'exceptions.log'),
@@ -75,7 +77,7 @@ const logger = winston.createLogger({
       maxFiles: 5,
     }),
   ],
-  
+
   rejectionHandlers: [
     new winston.transports.File({
       filename: path.join(logsDir, 'rejections.log'),
@@ -91,9 +93,7 @@ if (process.env.NODE_ENV !== 'production') {
     format: winston.format.combine(
       winston.format.colorize(),
       winston.format.simple(),
-      winston.format.printf(({ level, message, timestamp }) => {
-        return `${timestamp} ${level}: ${message}`;
-      })
+      winston.format.printf(({ level, message, timestamp }) => `${timestamp} ${level}: ${message}`),
     ),
   }));
 }

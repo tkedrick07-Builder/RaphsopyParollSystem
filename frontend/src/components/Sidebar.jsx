@@ -1,18 +1,20 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../lib/auth/AuthContext';
+import { FiHome, FiUserCheck, FiLayers, FiBriefcase, FiUsers, FiDollarSign, FiShield, FiSettings, FiLogOut } from 'react-icons/fi';
 
 export default function Sidebar() {
   const { user, hasRole, logout } = useAuth();
 
   const items = [
-    { to: '/', label: 'Dashboard', roles: ['admin', 'hr_manager', 'payroll_officer', 'supervisor', 'employee'] },
-    { to: '/employees', label: 'Employees', roles: ['admin', 'hr_manager', 'supervisor', 'payroll_officer'] },
-    { to: '/departments', label: 'Departments', roles: ['admin', 'hr_manager'] },
-    { to: '/positions', label: 'Positions', roles: ['admin', 'hr_manager'] },
-    { to: '/users', label: 'Users', roles: ['admin', 'hr_manager'] },
-    { to: '/payroll', label: 'Payroll', roles: ['admin', 'payroll_officer'] },
-    { to: '/settings', label: 'Settings', roles: ['admin'] },
+    { to: '/', label: 'Dashboard', icon: <FiHome />, roles: ['admin', 'hr_manager', 'payroll_officer', 'supervisor', 'employee'] },
+    { to: '/employees', label: 'Employees', icon: <FiUserCheck />, roles: ['admin', 'hr_manager', 'supervisor', 'payroll_officer'] },
+    { to: '/departments', label: 'Departments', icon: <FiLayers />, roles: ['admin', 'hr_manager'] },
+    { to: '/positions', label: 'Positions', icon: <FiBriefcase />, roles: ['admin', 'hr_manager'] },
+    { to: '/users', label: 'Users', icon: <FiUsers />, roles: ['admin', 'hr_manager'] },
+    { to: '/payroll', label: 'Payroll', icon: <FiDollarSign />, roles: ['admin', 'payroll_officer'] },
+    { to: '/security', label: 'Security', icon: <FiShield />, roles: ['admin', 'hr_manager', 'payroll_officer', 'supervisor', 'employee'] },
+    { to: '/settings', label: 'Settings', icon: <FiSettings />, roles: ['admin'] },
   ];
 
   return (
@@ -28,11 +30,15 @@ export default function Sidebar() {
             borderRadius: 8,
             color: isActive ? 'var(--color-primary-contrast)' : 'var(--color-text)',
             background: isActive ? 'var(--color-primary)' : 'transparent',
+            display: 'flex', alignItems: 'center', gap: 8,
           })}>
-            {i.label}
+            <span style={{ display: 'inline-flex', alignItems: 'center' }}>{i.icon}</span>
+            <span>{i.label}</span>
           </NavLink>
         ))}
-        <button type="button" onClick={logout} className="button" style={{ marginTop: 12 }}>Logout</button>
+        <button type="button" onClick={logout} className="button" style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <FiLogOut /> Logout
+        </button>
       </nav>
     </aside>
   );

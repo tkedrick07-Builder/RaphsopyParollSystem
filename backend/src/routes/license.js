@@ -1,4 +1,5 @@
 const express = require('express');
+
 const router = express.Router();
 
 // license routes - to be implemented

@@ -53,7 +53,7 @@ const employees = Array.from({ length: 60 }).map((_, i) => {
   };
 });
 
-export function mockListEmployees({ q = '', page = 1, pageSize = 20, departmentId, positionId, status } = {}) {
+export function mockListEmployees({ q = '', page = 1, pageSize = 20, departmentId, positionId, status, sortBy = 'employee_id', sortDir = 'asc' } = {}) {
   let rows = employees;
   if (q) {
     const qq = q.toLowerCase();
@@ -62,6 +62,32 @@ export function mockListEmployees({ q = '', page = 1, pageSize = 20, departmentI
   if (departmentId) rows = rows.filter(e => e.department_id === departmentId);
   if (positionId) rows = rows.filter(e => e.position_id === positionId);
   if (status) rows = rows.filter(e => e.employment_status === status);
+
+  // Sorting
+  const dir = sortDir === 'desc' ? -1 : 1;
+  rows = [...rows].sort((a, b) => {
+    const av = (() => {
+      switch (sortBy) {
+        case 'name': return `${a.first_name || ''} ${a.last_name || ''}`.toLowerCase();
+        case 'department': return (a.department_name || a.department?.name || '').toLowerCase();
+        case 'position': return (a.position_title || a.position?.title || '').toLowerCase();
+        case 'status': return (a.employment_status || '').toLowerCase();
+        case 'employee_id':
+        default: return (a.employee_id || '').toLowerCase();
+      }
+    })();
+    const bv = (() => {
+      switch (sortBy) {
+        case 'name': return `${b.first_name || ''} ${b.last_name || ''}`.toLowerCase();
+        case 'department': return (b.department_name || b.department?.name || '').toLowerCase();
+        case 'position': return (b.position_title || b.position?.title || '').toLowerCase();
+        case 'status': return (b.employment_status || '').toLowerCase();
+        case 'employee_id':
+        default: return (b.employee_id || '').toLowerCase();
+      }
+    })();
+    if (av < bv) return -1 * dir; if (av > bv) return 1 * dir; return 0;
+  });
 
   const total = rows.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -72,6 +98,53 @@ export function mockListEmployees({ q = '', page = 1, pageSize = 20, departmentI
     data,
     pagination: { page: p, pageSize, total, totalPages }
   });
+}
+
+export function mockCreateEmployee(payload = {}) {
+  const nextIndex = employees.length + 1;
+  const id = payload.id || `emp-${nextIndex}`;
+  const employee_id = payload.employee_id || `EMP-${String(nextIndex).padStart(3, '0')}`;
+  const dept = departments.find(d => d.id === payload.department_id);
+  const pos = positions.find(p => p.id === payload.position_id);
+  const now = new Date();
+  const item = {
+    id,
+    tenant_id: 'mock-tenant',
+    employee_id,
+    first_name: payload.first_name || 'New',
+    last_name: payload.last_name || 'Employee',
+    email: payload.email || `new.employee${nextIndex}@example.com`,
+    department_id: payload.department_id || dept?.id || departments[0].id,
+    position_id: payload.position_id || pos?.id || positions[0].id,
+    department_name: (dept || departments.find(d => d.id === (payload.department_id || departments[0].id)))?.name,
+    position_title: (pos || positions.find(p => p.id === (payload.position_id || positions[0].id)))?.title,
+    employment_status: payload.employment_status || 'active',
+    employment_type: payload.employment_type || 'full_time',
+    salary_frequency: payload.salary_frequency || 'monthly',
+    basic_salary: typeof payload.basic_salary === 'number' ? payload.basic_salary : 10000,
+    hire_date: payload.hire_date || now.toISOString().slice(0, 10),
+    termination_date: payload.termination_date || null,
+    two_factor_enabled: false,
+  };
+  employees.push(item);
+  return Promise.resolve({ data: item });
+}
+
+export function mockUpdateEmployee(id, payload = {}) {
+  const idx = employees.findIndex(e => e.id === id);
+  if (idx === -1) return Promise.resolve({ data: null });
+  const current = employees[idx];
+  let dept = null; let pos = null;
+  if (payload.department_id) dept = departments.find(d => d.id === payload.department_id);
+  if (payload.position_id) pos = positions.find(p => p.id === payload.position_id);
+  const updated = {
+    ...current,
+    ...payload,
+    department_name: dept ? dept.name : current.department_name,
+    position_title: pos ? pos.title : current.position_title,
+  };
+  employees[idx] = updated;
+  return Promise.resolve({ data: updated });
 }
 
 export function mockGetEmployee(id) {

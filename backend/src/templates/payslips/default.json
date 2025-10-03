@@ -1,0 +1,139 @@
+{
+  "name": "Default Template",
+  "description": "Standard payslip layout with company branding",
+  "version": "1.0.0",
+  "layout": {
+    "pageSize": "A4",
+    "orientation": "portrait",
+    "margins": {
+      "top": 50,
+      "bottom": 50,
+      "left": 50,
+      "right": 50
+    }
+  },
+  "fonts": {
+    "primary": "Helvetica",
+    "bold": "Helvetica-Bold",
+    "italic": "Helvetica-Oblique"
+  },
+  "colors": {
+    "primary": "#2c3e50",
+    "secondary": "#7f8c8d",
+    "accent": "#3498db",
+    "success": "#27ae60",
+    "warning": "#f39c12",
+    "danger": "#e74c3c",
+    "light": "#ecf0f1",
+    "dark": "#2c3e50"
+  },
+  "sections": {
+    "header": {
+      "enabled": true,
+      "height": 120,
+      "showLogo": true,
+      "showCompanyInfo": true,
+      "fields": ["company_name", "address", "phone", "website"]
+    },
+    "employee": {
+      "enabled": true,
+      "height": 100,
+      "layout": "two_column",
+      "fields": [
+        "employee_name",
+        "employee_number", 
+        "department",
+        "position",
+        "email",
+        "join_date"
+      ]
+    },
+    "period": {
+      "enabled": true,
+      "height": 40,
+      "format": "MMMM YYYY",
+      "showGenerated": true
+    },
+    "earnings": {
+      "enabled": true,
+      "title": "EARNINGS",
+      "showBreakdown": true,
+      "fields": [
+        "basic_salary",
+        "taxable_allowances",
+        "non_taxable_allowances",
+        "overtime",
+        "bonus"
+      ]
+    },
+    "deductions": {
+      "enabled": true,
+      "title": "DEDUCTIONS", 
+      "fields": [
+        "paye_tax",
+        "napsa_employee",
+        "nhima_employee",
+        "loan_deduction",
+        "other_deductions"
+      ]
+    },
+    "summary": {
+      "enabled": true,
+      "title": "SUMMARY",
+      "highlight_net": true,
+      "fields": [
+        "gross_pay",
+        "total_deductions", 
+        "net_pay"
+      ]
+    },
+    "employer_contributions": {
+      "enabled": true,
+      "title": "EMPLOYER CONTRIBUTIONS",
+      "fields": [
+        "napsa_employer",
+        "nhima_employer",
+        "total_employer_cost"
+      ]
+    },
+    "footer": {
+      "enabled": true,
+      "height": 60,
+      "showDisclaimer": true,
+      "showSystemInfo": true,
+      "customText": null
+    }
+  },
+  "formatting": {
+    "currency": {
+      "symbol": "ZMW",
+      "position": "before",
+      "decimals": 2,
+      "separator": ","
+    },
+    "date": {
+      "format": "DD/MM/YYYY"
+    },
+    "fonts": {
+      "title": 20,
+      "section_header": 14,
+      "field_label": 10,
+      "field_value": 11,
+      "footer": 9
+    }
+  },
+  "customization": {
+    "company_logo": {
+      "enabled": false,
+      "max_width": 200,
+      "max_height": 60,
+      "position": "top_left"
+    },
+    "watermark": {
+      "enabled": false,
+      "text": "CONFIDENTIAL",
+      "opacity": 0.1
+    },
+    "additional_fields": []
+  }
+}

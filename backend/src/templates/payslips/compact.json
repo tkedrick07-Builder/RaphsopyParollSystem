@@ -1,0 +1,118 @@
+{
+  "name": "Compact Template",
+  "description": "Condensed payslip layout for minimal space usage",
+  "version": "1.0.0",
+  "layout": {
+    "pageSize": "A4",
+    "orientation": "portrait",
+    "margins": {
+      "top": 30,
+      "bottom": 30,
+      "left": 40,
+      "right": 40
+    }
+  },
+  "fonts": {
+    "primary": "Helvetica",
+    "bold": "Helvetica-Bold",
+    "italic": "Helvetica-Oblique"
+  },
+  "colors": {
+    "primary": "#1a1a1a",
+    "secondary": "#666666",
+    "accent": "#007acc",
+    "success": "#28a745",
+    "light": "#f8f9fa",
+    "dark": "#1a1a1a"
+  },
+  "sections": {
+    "header": {
+      "enabled": true,
+      "height": 80,
+      "showLogo": false,
+      "showCompanyInfo": true,
+      "fields": ["company_name"]
+    },
+    "employee": {
+      "enabled": true,
+      "height": 60,
+      "layout": "single_line",
+      "fields": [
+        "employee_name",
+        "employee_number",
+        "department"
+      ]
+    },
+    "period": {
+      "enabled": true,
+      "height": 25,
+      "format": "MMM YYYY",
+      "showGenerated": false
+    },
+    "earnings": {
+      "enabled": true,
+      "title": "EARNINGS",
+      "showBreakdown": false,
+      "fields": [
+        "basic_salary",
+        "allowances_total"
+      ]
+    },
+    "deductions": {
+      "enabled": true,
+      "title": "DEDUCTIONS",
+      "fields": [
+        "paye_tax",
+        "napsa_employee",
+        "nhima_employee"
+      ]
+    },
+    "summary": {
+      "enabled": true,
+      "title": "TOTALS",
+      "highlight_net": true,
+      "fields": [
+        "gross_pay",
+        "total_deductions",
+        "net_pay"
+      ]
+    },
+    "employer_contributions": {
+      "enabled": false
+    },
+    "footer": {
+      "enabled": true,
+      "height": 40,
+      "showDisclaimer": false,
+      "showSystemInfo": true,
+      "customText": null
+    }
+  },
+  "formatting": {
+    "currency": {
+      "symbol": "K",
+      "position": "after",
+      "decimals": 0,
+      "separator": ","
+    },
+    "date": {
+      "format": "DD/MM/YY"
+    },
+    "fonts": {
+      "title": 16,
+      "section_header": 11,
+      "field_label": 9,
+      "field_value": 10,
+      "footer": 8
+    }
+  },
+  "customization": {
+    "company_logo": {
+      "enabled": false
+    },
+    "watermark": {
+      "enabled": false
+    },
+    "additional_fields": []
+  }
+}

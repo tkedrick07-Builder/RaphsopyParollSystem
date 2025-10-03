@@ -140,6 +140,66 @@ if (active_employees > licensed_employees) {
 }
 ```
 
+## 🧭 Payroll API Quick Guide
+
+Endpoints (tenant-protected; send X-Tenant-ID and Authorization: Bearer <token>):
+- POST /api/payroll/run — Run payroll synchronously
+- POST /api/payroll/run/async — Queue an asynchronous run
+- GET /api/payroll/runs — List runs (filters: year, month, status; pagination: page, pageSize)
+- GET /api/payroll/runs/:id — Run details
+- POST /api/payroll/runs/:id/submit — Submit for approval
+- POST /api/payroll/runs/:id/approve — Approve (HR Manager/Admin only)
+- POST /api/payroll/runs/:id/reject — Reject (HR Manager/Admin only)
+- POST /api/payroll/runs/:id/finalize — Finalize (HR Manager/Admin only)
+- GET  /api/payroll/runs/:id/export/{bank|statutory|gl}.csv — Server-side CSV exports (format, delimiter, ref, validateAccounts query params)
+- GET/POST/PUT/DELETE /api/payroll/export-profiles — Manage tenant export profiles (HR Manager/Admin for write)
+
+UI shortcuts:
+- /payroll/export-profiles — Manage export profiles and preview sample exports
+- /payroll/runs/:id — Server exports with profile selection in the run details page
+
+RBAC:
+- Payroll Officer: can create runs, submit for approval
+- HR Manager/Admin: can approve, reject, finalize; can create runs that immediately finalize only if workflow_status is approved
+
+Examples (PowerShell syntax):
+
+Run payroll (draft, no finalize):
+
+```bash
+curl -X POST "$env:API_BASE/api/payroll/run" ^
+  -H "Authorization: Bearer {{ACCESS_TOKEN}}" ^
+  -H "X-Tenant-ID: {{TENANT_ID}}" ^
+  -H "Content-Type: application/json" ^
+  -d '{"year":2025,"month":8,"options":{"finalize":false}}'
+```
+
+Finalize (after approval):
+
+```bash
+curl -X POST "$env:API_BASE/api/payroll/runs/{{RUN_ID}}/finalize" ^
+  -H "Authorization: Bearer {{ACCESS_TOKEN}}" ^
+  -H "X-Tenant-ID: {{TENANT_ID}}"
+```
+
+Async queue:
+
+```bash
+curl -X POST "$env:API_BASE/api/payroll/run/async" ^
+  -H "Authorization: Bearer {{ACCESS_TOKEN}}" ^
+  -H "X-Tenant-ID: {{TENANT_ID}}" ^
+  -H "Content-Type: application/json" ^
+  -d '{"year":2025,"month":8,"options":{"finalize":false}}'
+```
+
+Export bank CSV:
+
+```bash
+curl -L "$env:API_BASE/api/payroll/runs/{{RUN_ID}}/export/bank.csv" ^
+  -H "Authorization: Bearer {{ACCESS_TOKEN}}" ^
+  -H "X-Tenant-ID: {{TENANT_ID}}" -o bank.csv
+```
+
 ## 📈 Success Criteria
 
 - ✅ Accurate calculation of all Zambian statutory deductions

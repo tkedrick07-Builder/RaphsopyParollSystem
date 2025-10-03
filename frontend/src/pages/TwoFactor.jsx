@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import api from '../lib/api/client';
+import { notify } from '../lib/ui/toast';
 
 export default function TwoFactorPage() {
   const navigate = useNavigate();
@@ -20,10 +21,12 @@ export default function TwoFactorPage() {
       localStorage.setItem('accessToken', tokens?.accessToken || '');
       localStorage.setItem('refreshToken', tokens?.refreshToken || '');
       if (tenant?.id) localStorage.setItem('tenantId', tenant.id);
+      notify.success('Two-factor verified');
       navigate('/');
     } catch (err) {
       const message = err?.response?.data?.message || err.message;
       setError(message || 'Invalid 2FA token');
+      notify.error(message || 'Invalid 2FA token');
     } finally {
       setLoading(false);
     }

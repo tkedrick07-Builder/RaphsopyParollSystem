@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../lib/api/client';
+import { notify } from '../lib/ui/toast';
+import { useAuth } from '../lib/auth/AuthContext';
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const { setUser } = useAuth();
   const [form, setForm] = useState({ email: '', password: '', tenantId: '' });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -20,6 +23,15 @@ export default function LoginPage() {
       localStorage.setItem('accessToken', tokens?.accessToken || '');
       localStorage.setItem('refreshToken', tokens?.refreshToken || '');
       if (tenant?.id) localStorage.setItem('tenantId', tenant.id);
+      // Hydrate auth context immediately so sidebar links appear without refresh
+      if (user) setUser(user);
+      // Fetch full profile (with employee fields) in background and update
+      try {
+        const prof = await api.get('/auth/profile');
+        const fullUser = prof?.data?.data?.user;
+        if (fullUser) setUser(fullUser);
+      } catch (_) { /* ignore profile fetch errors here */ }
+      notify.success('Signed in');
       navigate('/');
     } catch (err) {
       const message = err?.response?.data?.message || err.message;
